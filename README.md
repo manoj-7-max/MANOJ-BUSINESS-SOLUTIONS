@@ -3,8 +3,8 @@ Static public website and server-side GST Sales/POS application for Vercel.
 Production-only dedicated MBS MySQL database on Turbify.
 Preview does not access the production database.
 
-Production env keys are in .env.example. Add a unique MBS_ADMIN_PASSWORD
-of 16–256 characters to Vercel Production only, and the actual registered
+Production env keys are in .env.example. PIN-only access is user-selected and less secure than strong password plus MFA. Three failed attempts per account in a 24-hour window lock login globally; sessions last 30 minutes. Add a unique MBS_ADMIN_PASSWORD
+of exactly four digits (choose an unpredictable PIN) to Vercel Production only, and the actual registered
 MBS_SELLER_GSTIN and MBS_SELLER_ADDRESS. Never commit credentials.
 Production build attempts TLS-verified setup of the four MBS-only tables.
 It never deletes or overwrites existing data or invoice numbers. If remote

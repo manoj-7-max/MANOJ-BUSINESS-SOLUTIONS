@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createHandler} from '../api/mbs-billing.js';
 const res=()=>({code:200,headers:{},setHeader(k,v){this.headers[k]=v},status(n){this.code=n;return this},json(x){this.body=x;return this}});
 const env={VERCEL_ENV:'production',DB_HOST:'fixture.test',DB_PORT:'3306',DB_NAME:'test_MBS',DB_USER:'fixture',DB_PASSWORD:'fixture'};
-const config={email:'staff@example.com',password:'fixture_password_16',origin:'https://test.example',seller:{gstin:'33AAAAA0000A1Z1',address:'Test address'}};
+const config={email:'staff@example.com',password:'0582',origin:'https://test.example',seller:{gstin:'33AAAAA0000A1Z1',address:'Test address'}};
 const h=(e=env,c=config)=>createHandler({env:e,getConfig:()=>c,getDb:()=>assert.fail('No database access permitted')});
 test('unconfigured service fails closed',async()=>{let r=res();await h({...env,DB_PASSWORD:''})({method:'GET',headers:{}},r);assert.equal(r.code,503)});
 test('preview always fails closed',async()=>{let r=res();await h({...env,VERCEL_ENV:'preview'})({method:'GET',headers:{}},r);assert.equal(r.code,503)});

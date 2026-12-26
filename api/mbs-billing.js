@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { billingConfig,setupIssues } from '../lib/billing-config.js';
 import { input,payload } from '../lib/invoice-payload.js';
-import { getPool,hash,allowLogin,newSession,authorized,revoke,listInvoices,issueInvoice } from '../lib/mysql-store.js';
+import { getPool,hash,verifyPinAttempt,newSession,authorized,revoke,listInvoices,issueInvoice } from '../lib/mysql-store.js';
 const cookie=(token,age)=>'mbs_session='+token+'; Path=/api/mbs-billing; HttpOnly; Secure; SameSite=Strict; Max-Age='+age;
 const reqcookie=req=>(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('mbs_session='))?.slice(12)||'';
 const equal=(a,b)=>timingSafeEqual(Buffer.from(hash(a)),Buffer.from(hash(b)));
@@ -20,10 +20,12 @@ export function createHandler({getDb=getPool,env=process.env,getConfig=()=>billi
     if(action==='login'){
       const email=input(body.email,254).toLowerCase(),password=typeof body.password==='string'?body.password.slice(0,256):'';
       if(email!==c.email)return send(401,{error:'Invalid credentials'});
+      if(!/^\d{4}$/.test(password))return send(400,{error:'Enter exactly four digits.'});
       const db=getDb(env);
-      if(!await allowLogin(db))return send(429,{error:'Too many login attempts. Try again in 15 minutes.'});
-      if(!equal(password,c.password))return send(401,{error:'Invalid credentials'});
-      res.setHeader('Set-Cookie',cookie(await newSession(db),3600));return send(200,{seller:c.seller});
+      const result=await verifyPinAttempt(db,equal(password,c.password));
+      if(result==='locked')return send(429,{error:'Too many incorrect PIN attempts. Try again after 24 hours.'});
+      if(result!=='ok')return send(401,{error:'Invalid PIN'});
+      res.setHeader('Set-Cookie',cookie(await newSession(db),1800));return send(200,{seller:c.seller});
     }
     const token=reqcookie(req);
     if(action==='logout'){if(token)await revoke(getDb(env),token);res.setHeader('Set-Cookie',cookie('',0));return send(200,{ok:true});}
