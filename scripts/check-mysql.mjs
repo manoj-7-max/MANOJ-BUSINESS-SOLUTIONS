@@ -24,7 +24,10 @@ export async function checkMysql(env, connect) {
 }
 
 async function main() {
-  if (process.argv.includes('--preview-only') && process.env.VERCEL_ENV !== 'preview') return;
+  if (process.argv.includes('--production-only') && process.env.VERCEL_ENV !== 'production') {
+    console.log('MBS MySQL verification skipped (production credentials only).');
+    return;
+  }
   const { default: mysql } = await import('mysql2/promise');
   const result = await checkMysql(process.env, mysql.createConnection);
   console.log('MBS MySQL read-only TLS verification: ' + (result.ok ? 'PASS' : 'FAIL ' + result.reason + (result.missing ? ' (' + result.missing.join(', ') + ')' : '')));
