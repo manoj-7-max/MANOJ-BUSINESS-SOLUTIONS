@@ -1,16 +1,18 @@
 import { timingSafeEqual } from 'node:crypto';
-import { gstin } from '../public/billing-core.js';
+import { billingConfig,setupIssues } from '../lib/billing-config.js';
 import { input,payload } from '../lib/invoice-payload.js';
-import { dbReady,getPool,hash,allowLogin,newSession,authorized,revoke,listInvoices,issueInvoice } from '../lib/mysql-store.js';
-const config=()=>({email:(process.env.MBS_ADMIN_EMAIL||'manojbusinesssolutions0@gmail.com').toLowerCase(),password:process.env.MBS_ADMIN_PASSWORD,origin:process.env.MBS_ALLOWED_ORIGIN||'https://www.manojbusinesssolutions.in',seller:{name:process.env.MBS_SELLER_NAME||'Manoj Business Solutions',gstin:process.env.MBS_SELLER_GSTIN,address:process.env.MBS_SELLER_ADDRESS}});
+import { getPool,hash,allowLogin,newSession,authorized,revoke,listInvoices,issueInvoice } from '../lib/mysql-store.js';
 const cookie=(token,age)=>'mbs_session='+token+'; Path=/api/mbs-billing; HttpOnly; Secure; SameSite=Strict; Max-Age='+age;
 const reqcookie=req=>(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('mbs_session='))?.slice(12)||'';
 const equal=(a,b)=>timingSafeEqual(Buffer.from(hash(a)),Buffer.from(hash(b)));
-export function createHandler({getDb=getPool,env=process.env,getConfig=config}={}){
+export function createHandler({getDb=getPool,env=process.env,getConfig=()=>billingConfig(env)}={}){
  return async function handler(req,res){
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
   const send=(status,body)=>res.status(status).json(body), c=getConfig();
-  if(env.VERCEL_ENV!=='production'||!dbReady(env)||!c.password||c.password.length<16||!gstin(c.seller.gstin)||!c.seller.address)return send(503,{error:'Billing setup pending: contact the administrator.'});
+  const issues=setupIssues(env,c);if(issues.length){
+    if(!issues.includes('ENV_NOT_PRODUCTION'))console.warn('MBS configuration pending: '+issues.join(', '));
+    return send(503,{error:'Billing setup pending. Check: '+issues.join(', ')});
+  }
   if(!['GET','POST'].includes(req.method))return send(405,{error:'Method not allowed'});
   if(req.method==='POST'&&req.headers.origin!==c.origin)return send(403,{error:'Origin not allowed'});
   try{

@@ -1,6 +1,9 @@
 import mysql from 'mysql2/promise';
 import { dbReady,prepareSchema } from '../lib/mysql-store.js';
-if(process.env.VERCEL_ENV==='production'){
+import { production,setupIssues } from '../lib/billing-config.js';
+if(production(process.env)){
+  const configProblems=setupIssues(process.env);
+  console.log('MBS configuration: '+(configProblems.length?configProblems.join(', '):'PASS'));
   let connection;
   try{
     if(!dbReady(process.env))throw Error('MBS database variables missing');
