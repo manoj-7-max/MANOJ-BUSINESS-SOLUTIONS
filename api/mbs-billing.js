@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { billingConfig,setupIssues } from '../lib/billing-config.js';
+import { dbError } from '../lib/db-error.js';
 import { input,payload } from '../lib/invoice-payload.js';
 import { getPool,hash,verifyPinAttempt,newSession,authorized,revoke,listInvoices,issueInvoice } from '../lib/mysql-store.js';
 const cookie=(token,age)=>'mbs_session='+token+'; Path=/api/mbs-billing; HttpOnly; Secure; SameSite=Strict; Max-Age='+age;
@@ -38,7 +39,7 @@ export function createHandler({getDb=getPool,env=process.env,getConfig=()=>billi
       return send(200,{invoice:await issueInvoice(db,id,p)});
     }
     return send(400,{error:'Unsupported action'});
-  }catch{return send(503,{error:'Billing unavailable. If issuing an invoice, retry with the same request.'})}
+  }catch(e){const code=dbError(e);console.warn('MBS billing: '+code);return send(503,{error:'Billing unavailable ('+code+'). If issuing an invoice, retry with the same request.'})}
  }
 }
 export default createHandler();
