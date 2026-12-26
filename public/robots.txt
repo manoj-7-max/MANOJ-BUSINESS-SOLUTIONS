@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /billing
+Disallow: /api/
+Sitemap: https://www.manojbusinesssolutions.in/sitemap.xml
