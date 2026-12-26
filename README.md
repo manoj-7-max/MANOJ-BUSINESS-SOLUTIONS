@@ -12,3 +12,18 @@ Use the authorized Royal Blocks Sales Desk project with isolated MBS-only tables
 Before real invoices: verify authenticated and anonymous access, duplicate/concurrent issue, backup/restore, correct invoice print, and a preview deployment. No GST filing or IRN automation.
 
 Tests: `npm test`. Local checks cover arithmetic and numbering; deployed Supabase/Vercel integration is not tested until configuration.
+
+### Turbify MySQL connectivity (preview only)
+
+The Vercel Preview build now performs a TLS-verified, read-only connection
+test using DB_HOST, DB_PORT, DB_NAME, DB_USER and DB_PASSWORD. Add these
+server-only variables to the Preview environment as well as Production if
+appropriate. The test executes SELECT 1 and DATABASE(), then closes the
+connection. Build logs contain only a pass/fail category, not credentials.
+A failed preview build intentionally blocks rollout. Do not allow all remote
+hosts or disable certificate validation to make this pass.
+
+This check is not a schema migration or a billing backend conversion.
+The existing billing API remains Supabase-based and must not be used for
+production until the dedicated MySQL migration and authenticated backend
+are implemented and verified. No existing database data is modified.
